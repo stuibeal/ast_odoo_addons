@@ -64,8 +64,3 @@ class PosConfig(models.Model):
             if rec.ast_receipt_override_px == 512:
                 # Switching away from the backwards-compatible default enables calculation.
                 rec.ast_receipt_override_px = 0
-
-    @api.model
-    def _load_pos_data_fields(self, config):
-        fields_to_load = super()._load_pos_data_fields(config)
-        return list(dict.fromkeys(fields_to_load + ["ast_receipt_effective_px"]))
