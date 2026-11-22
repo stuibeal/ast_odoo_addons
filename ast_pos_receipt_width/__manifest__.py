@@ -7,8 +7,8 @@
     "data": ["views/res_config_settings_views.xml"],
     "assets": {
         "point_of_sale._assets_pos": [
-            "ast_pos_receipt_width/static/src/js/receipt_width.js",
             "ast_pos_receipt_width/static/src/css/receipt_width.css",
+            "ast_pos_receipt_width/static/src/js/receipt_width.js"
         ],
     },
     "installable": True,
