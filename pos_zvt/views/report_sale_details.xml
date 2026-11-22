@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_sale_details_zvt"
+              inherit_id="point_of_sale.pos_session_sales_details">
+
+        <xpath expr="//div[@id='end_report']" position="before">
+            <div t-if="zvt_closing_receipt"
+                 id="zvt_closing_receipt"
+                 style="margin-top: 24px;">
+
+                <h4 style="border-bottom: 1px solid #555; padding-bottom: 6px;">
+                    Kartenterminal – Tagesabschluss (ZVT)
+                </h4>
+
+                <pre t-esc="zvt_closing_receipt"
+                    style="font-family: 'DejaVu Sans Mono', 'Liberation Mono', 'Courier New', monospace !important;
+                    font-size: 10pt !important;
+                    font-weight: normal !important;
+                    line-height: 1.25;
+                    white-space: pre-wrap !important;
+                    overflow-wrap: normal;
+                    word-break: normal;
+                    background: transparent;
+                    border: none;
+                    padding: 0;
+                    margin: 0;"/>            
+            </div>
+        </xpath>
+
+    </template>
+</odoo>

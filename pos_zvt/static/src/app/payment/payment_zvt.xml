@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<templates xml:space="preserve">
+
+    <t
+        t-name="pos_zvt.PaymentLines"
+        t-inherit="point_of_sale.PaymentScreenPaymentLines"
+        t-inherit-mode="extension"
+    >
+
+        <!-- pending -->
+        <xpath
+            expr="//t[@t-if=&quot;line.payment_status == 'pending'&quot;]/div[@class='electronic_status']"
+            position="inside"
+        >
+            <t t-if="line.getZvtStatusMessage()">
+                <span class="zvt-terminal-status">
+                    (<t t-esc="line.getZvtStatusMessage()"/>)
+                </span>
+            </t>
+        </xpath>
+
+        <!-- retry / abgebrochen -->
+        <xpath
+            expr="//t[@t-elif=&quot;line.payment_status == 'retry'&quot;]/div[@class='electronic_status']"
+            position="inside"
+        >
+            <t t-if="line.getZvtStatusMessage()">
+                <span class="zvt-terminal-status">
+                    (<t t-esc="line.getZvtStatusMessage()"/>)
+                </span>
+            </t>
+        </xpath>
+
+        <!-- force_done / Verbindungsfehler -->
+        <xpath
+            expr="//t[@t-elif=&quot;line.payment_status == 'force_done'&quot;]/div[@class='electronic_status']"
+            position="inside"
+        >
+            <t t-if="line.getZvtStatusMessage()">
+                <span class="zvt-terminal-status">
+                    (<t t-esc="line.getZvtStatusMessage()"/>)
+                </span>
+            </t>
+        </xpath>
+
+        <!-- waitingCard -->
+        <xpath
+            expr="//t[@t-elif=&quot;line.payment_status == 'waitingCard'&quot;]/div[@class='electronic_status']"
+            position="inside"
+        >
+            <t t-if="line.getZvtStatusMessage()">
+                <span class="zvt-terminal-status">
+                    (<t t-esc="line.getZvtStatusMessage()"/>)
+                </span>
+            </t>
+        </xpath>
+
+        <!-- waiting / waitingCancel / waitingCapture -->
+        <xpath
+            expr="//t[@t-elif=&quot;['waiting', 'waitingCancel', 'waitingCapture'].includes(line.payment_status)&quot;]/div[@class='electronic_status']"
+            position="inside"
+        >
+            <t t-if="line.getZvtStatusMessage()">
+                <span class="zvt-terminal-status">
+                    (<t t-esc="line.getZvtStatusMessage()"/>)
+                </span>
+            </t>
+        </xpath>
+
+        <!-- reversing -->
+        <xpath
+            expr="//t[@t-elif=&quot;line.payment_status == 'reversing'&quot;]/div[@class='electronic_status']"
+            position="inside"
+        >
+            <t t-if="line.getZvtStatusMessage()">
+                <span class="zvt-terminal-status">
+                    (<t t-esc="line.getZvtStatusMessage()"/>)
+                </span>
+            </t>
+        </xpath>
+
+        <!-- done -->
+        <xpath
+            expr="//t[@t-elif=&quot;line.payment_status == 'done'&quot;]/div[@class='electronic_status']"
+            position="inside"
+        >
+            <t t-if="line.getZvtStatusMessage()">
+                <span class="zvt-terminal-status">
+                    (<t t-esc="line.getZvtStatusMessage()"/>)
+                </span>
+            </t>
+        </xpath>
+
+        <!-- reversed -->
+        <xpath
+            expr="//t[@t-elif=&quot;line.payment_status == 'reversed'&quot;]/div[@class='electronic_status']"
+            position="inside"
+        >
+            <t t-if="line.getZvtStatusMessage()">
+                <span class="zvt-terminal-status">
+                    (<t t-esc="line.getZvtStatusMessage()"/>)
+                </span>
+            </t>
+        </xpath>
+
+    </t>
+
+</templates>

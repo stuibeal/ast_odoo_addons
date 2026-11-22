@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_payment_form_zvt" model="ir.ui.view">
+        <field name="name">pos.payment.form.zvt</field>
+        <field name="model">pos.payment</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_payment_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//sheet/group" position="after">
+                <group string="ZVT" invisible="not zvt_terminal_id">
+                    <group>
+                        <field name="zvt_terminal_id"/>
+                        <field name="zvt_trace_number"/>
+                        <field name="zvt_receipt_number"/>
+                        <field name="zvt_card_name"/>
+                    </group>
+                </group>
+
+                <group string="ZVT Händlerbeleg" invisible="not zvt_merchant_receipt">
+                    <field name="zvt_merchant_receipt"
+                           nolabel="1"
+                           readonly="1"/>
+                </group>
+            </xpath>
+
+        </field>
+    </record>
+</odoo>

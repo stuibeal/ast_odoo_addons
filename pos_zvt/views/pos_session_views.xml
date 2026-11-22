@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_session_form_zvt" model="ir.ui.view">
+        <field name="name">pos.session.form.zvt</field>
+        <field name="model">pos.session</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_session_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/sheet/group" position="after">
+                <notebook>
+                    <page string="ZVT-Tagesabschluss" name="zvt_closing">
+                        <div class="alert alert-info" role="alert"
+                             invisible="zvt_closing_receipt">
+                             Kein ZVT-Tagesabschluss für diese Kassensitzung gespeichert.
+                        </div>
+                        <field name="zvt_closing_receipt"
+                           nolabel="1"
+                           readonly="1"
+                           widget="text"
+                           invisible="not zvt_closing_receipt"/>
+                    </page>
+                </notebook>
+            </xpath>
+        </field>
+    </record>
+</odoo>

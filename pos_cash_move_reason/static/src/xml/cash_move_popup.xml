@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="pos_cash_move_reason.CashMovePopup" t-inherit="point_of_sale.CashMovePopup" t-inherit-mode="extension">
+        <xpath expr="//textarea[@name=&apos;reason&apos;]/.." position="before">
+            <div class="mb-2">
+                <label for="move_reason_id" class="form-label">Bargeldgrund *</label>
+                <select id="move_reason_id" class="form-select" t-model="state.moveReasonId">
+                    <option value="">Bitte Grund auswählen</option>
+                    <t t-foreach="availableMoveReasons" t-as="moveReason" t-key="moveReason.id">
+                        <option t-att-value="moveReason.id"><t t-esc="moveReason.name"/></option>
+                    </t>
+                </select>
+            </div>
+        </xpath>
+        <xpath expr="//label[@for=&apos;reason&apos;]" position="replace">
+            <label for="reason">Bemerkung (optional)</label>
+        </xpath>
+    </t>
+</templates>

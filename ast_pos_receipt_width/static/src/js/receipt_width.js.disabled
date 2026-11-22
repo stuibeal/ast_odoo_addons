@@ -1,0 +1,18 @@
+/** @odoo-module **/
+
+import { registry } from "@web/core/registry";
+
+/**
+ * The POS is a single active cash register per browser document. CSS custom
+ * property is scoped to that document, so separate POS tabs do not interfere.
+ * The renderer clones the receipt into .render-container, where CSS still applies.
+ */
+registry.category("services").add("ast_receipt_width", {
+    dependencies: ["pos"],
+    start(env, { pos }) {
+        const value = Number(pos.config?.ast_receipt_effective_px);
+        const width = Number.isInteger(value) && value >= 128 && value <= 2048 ? value : 512;
+        document.documentElement.style.setProperty("--ast-pos-receipt-width", `${width}px`);
+        return { width };
+    },
+});

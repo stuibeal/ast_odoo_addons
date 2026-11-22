@@ -1,0 +1,4 @@
+/* Override Odoo's standard 512px print raster, scoped to the current POS tab. */
+.pos-receipt-print {
+    width: var(--ast-pos-receipt-width, 512px) !important;
+}
