@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="label_giftcard" model="printing.label.zpl2">
+        <field name="name">Gutschein 90x60</field>
+        <field name="model_id" ref="loyalty.model_loyalty_card"/>
+        <field name="width">1080</field>
+        <field name="origin_x">0</field>
+        <field name="origin_y">0</field>
+        <field name="restore_saved_config" eval="False"/>
+    </record>
+
+    <record id="label_giftcard_content" model="printing.label.zpl2.component">
+        <field name="label_id" ref="label_giftcard"/>
+        <field name="name">Gutscheininhalt</field>
+        <field name="component_type">zpl2_raw</field>
+        <field name="data"><![CDATA[
+"""^LL720
+
+^FO0,76
+^A@N,36,36,E:FONTTEST.TTF
+^FB1080,1,0,C,0
+^FDGUTSCHEINWERT^FS
+
+^FO60,130
+^GB960,190,190^FS
+
+^FO60,145
+^A@N,170,170,E:FONTTEST.TTF
+^FB960,1,0,C,0
+^FR
+^FD%s^FS
+
+^FO60,350
+^A@N,32,32,E:FONTTEST.TTF
+^FDAusgestellt am^FS
+
+^FO540,350
+^A@N,32,32,E:FONTTEST.TTF
+^FB480,1,0,R,0
+^FD%s^FS
+
+^FO60,400
+^GB960,2,2^FS
+
+^FO166,430
+^BY4,2,130
+^BCN,130,N,N,N
+^FD>:%s^FS
+
+^FO0,580
+^A@N,40,40,E:FONTTEST.TTF
+^FB1080,1,0,C,0
+^FD%s^FS
+
+^FO60,650
+^A@N,32,32,E:FONTTEST.TTF
+^FDEinlösbar bis^FS
+
+^FO540,650
+^A@N,32,32,E:FONTTEST.TTF
+^FB480,1,0,R,0
+^FD%s^FS
+""" % (
+    ("%.2f" % object.points).replace(".", ",") + " €",
+    object.create_date.strftime("%d.%m.%Y"),
+    object.code,
+    object.code,
+    object.expiration_date.strftime("%d.%m.%Y")
+        if object.expiration_date else "Unbegrenzt"
+)
+        ]]></field>
+    </record>
+</odoo>

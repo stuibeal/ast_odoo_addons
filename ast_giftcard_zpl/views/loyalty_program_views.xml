@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="loyalty_program_view_form_zpl" model="ir.ui.view">
+        <field name="name">loyalty.program.form.zpl</field>
+        <field name="model">loyalty.program</field>
+        <field name="inherit_id" ref="loyalty.loyalty_program_view_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//field[@name='mail_template_id']" position="after">
+                <field name="zpl_label_id"
+                       invisible="program_type != 'gift_card'"
+                       options="{'no_create': True}"/>
+
+                <field name="zpl_printer_id"
+                       invisible="program_type != 'gift_card'"
+                       options="{'no_create': True}"/>
+            </xpath>
+
+        </field>
+    </record>
+</odoo>
