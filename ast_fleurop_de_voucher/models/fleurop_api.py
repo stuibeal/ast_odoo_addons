@@ -3,6 +3,7 @@
 import requests
 from urllib.parse import quote
 from decimal import Decimal, InvalidOperation
+from configparser import ConfigParser
 
 
 class FleuropAPIError(Exception):
@@ -10,10 +11,15 @@ class FleuropAPIError(Exception):
 
 
 class FleuropAPI:
-    BASE_URL = "https://merkurportal.fleurop.de/mprest/REDACTED_SYSTEM_ID/"
-    DEVICE_ID = "REDACTED_DEVICE_ID"
-
     def __init__(self, partner, username, password):
+        config = ConfigParser(interpolation=None)
+
+        with open("/etc/fleurop.conf", encoding="utf-8") as file:
+            config.read_file(file)
+
+        self.BASE_URL = config["fleurop"]["base_url"]
+        self.DEVICE_ID = config["fleurop"]["device_id"]
+
         self.partner = str(partner)
         self.username = username
         self.password = password
@@ -198,110 +204,3 @@ class FleuropAPI:
                 "operator": str(operator),
             },
         )
-
-
-
-# import requests
-# from urllib.parse import quote
-
-
-# class FleuropAPIError(Exception):
-#     """Fehler bei der Kommunikation mit Fleurop."""
-
-
-# class FleuropAPI:
-#     """Client für die Fleurop-MerkurPortal-Schnittstelle."""
-
-#     BASE_URL = "https://merkurportal.fleurop.de/mprest/REDACTED_SYSTEM_ID/"
-#     DEVICE_ID = "REDACTED_SYSTEM_ID"
-
-#     def __init__(self, partner, username, password):
-#         self.partner = str(partner)
-#         self.username = username
-#         self.password = password
-#         self.token = None
-#         self.session = requests.Session()
-
-#     def _request(self, method, endpoint, params=None):
-#         url = self.BASE_URL.rstrip("/") + "/" + endpoint.lstrip("/")
-
-#         try:
-#             response = self.session.request(
-#                 method=method,
-#                 url=url,
-#                 params=params if method == "GET" else None,
-#                 data=params if method == "POST" else None,
-#                 timeout=(5, 15),
-#             )
-#             response.raise_for_status()
-#             result = response.json()
-#         except requests.RequestException as exc:
-#             raise FleuropAPIError(
-#                 f"Verbindungsfehler bei Fleurop: {exc}"
-#             ) from exc
-#         except ValueError as exc:
-#             raise FleuropAPIError(
-#                 "Fleurop hat kein gültiges JSON zurückgegeben."
-#             ) from exc
-
-#         if not isinstance(result, dict):
-#             raise FleuropAPIError("Unerwartetes Fleurop-Antwortformat.")
-
-#         return result
-
-#     def login(self):
-#         result = self._request(
-#             "POST",
-#             "auth",
-#             {
-#                 "partner": self.partner,
-#                 "username": self.username,
-#                 "password": self.password,
-#                 "deviceID": self.DEVICE_ID,
-#             },
-#         )
-
-#         if result.get("statusCode") != "OK":
-#             raise FleuropAPIError(
-#                 result.get("statusMessage") or "Fleurop-Login fehlgeschlagen."
-#             )
-
-#         self.token = result.get("token")
-#         if not self.token:
-#             raise FleuropAPIError(
-#                 "Fleurop meldet OK, liefert aber keinen Token."
-#             )
-
-#         return True
-
-#     def check_card(self, card_id):
-#         if not card_id:
-#             raise FleuropAPIError("Keine Gutscheinnummer angegeben.")
-
-#         if not self.token:
-#             self.login()
-
-#         endpoint = (
-#             f"{quote(str(self.token), safe='')}/check/detail"
-#         )
-
-#         result = self._request(
-#             "GET",
-#             endpoint,
-#             {"cardID": str(card_id)},
-#         )
-
-#         if result.get("statusCode") == "LOGIN_REQUIRED":
-#             self.token = None
-#             self.login()
-#             endpoint = f"{quote(str(self.token), safe='')}/check/detail"
-#             result = self._request(
-#                 "GET", endpoint, {"cardID": str(card_id)}
-#             )
-
-#         if result.get("statusCode") != "OK":
-#             raise FleuropAPIError(
-#                 result.get("statusMessage") or "Gutscheinprüfung fehlgeschlagen."
-#             )
-
-#         return result
