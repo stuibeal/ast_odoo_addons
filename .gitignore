@@ -7,3 +7,5 @@ __pycache__/
 *.bak
 *.swp
 .vscode/
+
+/ast_fleurop_de_voucher/models/test.py
