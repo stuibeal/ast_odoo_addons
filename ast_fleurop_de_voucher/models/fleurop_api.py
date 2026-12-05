@@ -37,6 +37,16 @@ class FleuropAPI:
                 data=params if method == "POST" else None,
                 timeout=(5, 15),
             )
+            if endpoint != "auth":
+                print("\n--- HTTP DEBUG ---")
+                print("Method:", response.request.method)
+                print("Endpoint:", endpoint.rsplit("/", 1)[-1])
+                print("Content-Type:",
+                        response.request.headers.get("Content-Type"))
+                print("Body:", response.request.body)
+                print("HTTP Status:", response.status_code)
+                print("Response:", response.text)
+                    
             response.raise_for_status()
         except requests.RequestException as exc:
             raise FleuropAPIError(
@@ -78,6 +88,8 @@ class FleuropAPI:
                 or f"Fleurop-Login fehlgeschlagen: "
                    f"{result.get('statusCode')}"
             )
+        print("CardList:", result.get("cardList"))
+        print("Auth-Felder:", list(result.keys()))
 
         token = result.get("token")
 
@@ -203,4 +215,67 @@ class FleuropAPI:
                 "cardID": str(card_id),
                 "operator": str(operator),
             },
+        )
+    
+    def recharge(self, card_id, card_type, value_cent, operator):
+        """Fleurop-Gutschein aktivieren oder aufladen."""
+        if not card_id or not operator:
+            raise FleuropAPIError(
+                "Aufladung benötigt cardID und operator."
+            )
+
+        return self._authenticated_request(
+            "POST",
+            "recharge_type",
+            {
+                "cardID": str(card_id),
+                "type": str(card_type),
+                "value": str(value_cent),
+                "operator": str(operator),
+            },
+        )
+
+    def read_card(self, card_id, card_type, operator, ean=""):
+        """Fleurop-Gutschein einlesen."""
+        if not card_id or not operator:
+            raise FleuropAPIError(
+                "Einlesen benötigt cardID und operator."
+            )
+
+        params = {}
+
+        if ean and ean != "-":
+            params["ean"] = str(ean)
+
+        params.update({
+            "cardID": str(card_id),
+            "type": str(card_type),
+            "operator": str(operator),
+        })
+
+        return self._authenticated_request(
+            "POST",
+            "card/readin",
+            params,
+        )
+
+    def redeem_type(self, card_id, card_type, operator, value_cent):
+        """Fleurop-Gutschein betragsbezogen einlösen."""
+        if not card_id or not operator:
+            raise FleuropAPIError(
+                "Einlösung benötigt cardID und operator."
+            )
+
+        if not str(value_cent).isdigit() or int(value_cent) <= 0:
+            raise FleuropAPIError(
+                "Einlösebetrag muss positiv und in Cent angegeben sein."
+            )
+
+        return self._authenticated_request(
+            "POST", "redeem_type", {
+                "cardID": str(card_id),
+                "type": str(card_type),
+                "value": str(value_cent),
+                "operator": str(operator),
+            }
         )
