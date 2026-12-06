@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_config_form_fleurop" model="ir.ui.view">
+        <field name="name">pos.config.form.fleurop</field>
+        <field name="model">pos.config</field>
+        <field name="inherit_id" ref="point_of_sale.pos_config_view_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//page[@name='configuration']/div[hasclass('o_settings_container')]"
+                   position="inside">
+
+                <setting string="Fleurop-Gutscheine"
+                         help="Fleurop-Gutscheine an dieser Kasse verwalten."
+                         groups="point_of_sale.group_pos_manager">
+
+                    <field name="fleurop_enabled"/>
+
+                    <div class="content-group mt16"
+                         invisible="not fleurop_enabled">
+
+                        <div class="row mb8">
+                            <label string="Partner-ID"
+                                   for="fleurop_partner"
+                                   class="col-lg-4 o_light_label"/>
+
+                            <field name="fleurop_partner"
+                                   class="col-lg-8"
+                                   required="fleurop_enabled"/>
+                        </div>
+
+                        <div class="row mt8">
+                            <label string="Benutzername"
+                                   for="fleurop_username"
+                                   class="col-lg-4 o_light_label"/>
+
+                            <field name="fleurop_username"
+                                   class="col-lg-8"
+                                   required="fleurop_enabled"/>
+                        </div>
+
+                        <div class="row mt8">
+                            <label string="Passwort"
+                                   for="fleurop_password"
+                                   class="col-lg-4 o_light_label"/>
+
+                            <field name="fleurop_password"
+                                   class="col-lg-8"
+                                   password="True"
+                                   required="fleurop_enabled"/>
+                        </div>
+
+                        <div class="row mt8">
+                            <label string="REST-API Base-URL"
+                                   for="fleurop_base_url"
+                                   class="col-lg-4 o_light_label"/>
+
+                            <field name="fleurop_base_url"
+                                   class="col-lg-8"
+                                   required="fleurop_enabled"/>
+                        </div>
+
+                        <div class="row mt12">
+                            <div class="col-lg-4"/>
+
+                            <div class="col-lg-8">
+                                <button name="action_fleurop_test_connection"
+                                        type="object"
+                                        string="Verbindung testen"
+                                        class="btn btn-primary"
+                                        groups="point_of_sale.group_pos_manager"/>
+                            </div>
+                        </div>
+
+                        <div class="text-muted mt4"
+                             style="font-size:12px;">
+                            Die Device-ID wird automatisch aus
+                            der Odoo-Kassennummer erzeugt.
+                        </div>
+
+                    </div>
+
+                </setting>
+
+            </xpath>
+
+        </field>
+    </record>
+</odoo>

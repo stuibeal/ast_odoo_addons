@@ -3,7 +3,6 @@
 import requests
 from urllib.parse import quote
 from decimal import Decimal, InvalidOperation
-from configparser import ConfigParser
 
 
 class FleuropAPIError(Exception):
@@ -11,21 +10,18 @@ class FleuropAPIError(Exception):
 
 
 class FleuropAPI:
-    def __init__(self, partner, username, password):
-        config = ConfigParser(interpolation=None)
-
-        with open("/etc/fleurop.conf", encoding="utf-8") as file:
-            config.read_file(file)
-
-        self.BASE_URL = config["fleurop"]["base_url"]
-        self.DEVICE_ID = config["fleurop"]["device_id"]
+    def __init__(self, base_url, partner, username, password, device_id):
+        self.BASE_URL = base_url.rstrip("/")
+        self.DEVICE_ID = str(device_id)
 
         self.partner = str(partner)
         self.username = username
         self.password = password
-        self.token = None
-        self.session = requests.Session()
 
+        self.token = None
+        self.card_list = []
+        self.session = requests.Session()
+        
     def _request(self, method, endpoint, params=None):
         url = self.BASE_URL.rstrip("/") + "/" + endpoint.lstrip("/")
 
@@ -37,21 +33,13 @@ class FleuropAPI:
                 data=params if method == "POST" else None,
                 timeout=(5, 15),
             )
-            if endpoint != "auth":
-                print("\n--- HTTP DEBUG ---")
-                print("Method:", response.request.method)
-                print("Endpoint:", endpoint.rsplit("/", 1)[-1])
-                print("Content-Type:",
-                        response.request.headers.get("Content-Type"))
-                print("Body:", response.request.body)
-                print("HTTP Status:", response.status_code)
-                print("Response:", response.text)
-                    
             response.raise_for_status()
+
         except requests.RequestException as exc:
             raise FleuropAPIError(
-                f"HTTP-/Verbindungsfehler bei Fleurop: {exc}"
-            ) from exc
+                f"HTTP-/Verbindungsfehler bei Fleurop: "
+                f"{type(exc).__name__}"
+            ) from None
 
         try:
             result = response.json()
@@ -88,9 +76,6 @@ class FleuropAPI:
                 or f"Fleurop-Login fehlgeschlagen: "
                    f"{result.get('statusCode')}"
             )
-        print("CardList:", result.get("cardList"))
-        print("Auth-Felder:", list(result.keys()))
-
         token = result.get("token")
 
         if not token:
@@ -99,6 +84,7 @@ class FleuropAPI:
             )
 
         self.token = str(token)
+        self.card_list = result.get("cardList", [])
         return True
 
     def check_card(self, card_id):
