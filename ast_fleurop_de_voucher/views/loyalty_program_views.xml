@@ -12,6 +12,14 @@
                 <field name="is_fleurop"
                        invisible="program_type != 'gift_card'"/>
             </xpath>
+            <xpath expr="//header/button[@name='%(loyalty.loyalty_generate_wizard_action)d'][@invisible=&quot;program_type != 'gift_card'&quot;]"
+                   position="attributes">
+
+                <attribute name="invisible"
+                           add="is_fleurop"
+                           separator=" or "/>
+
+            </xpath>
         </field>
     </record>
 </odoo>

@@ -13,9 +13,11 @@ with open("/etc/fleurop.conf", encoding="utf-8") as file:
 fleurop = config["fleurop"]
 
 api = FleuropAPI(
+    base_url=fleurop["base_url"],
     partner=fleurop["partner"],
     username=fleurop["username"],
     password=fleurop["password"],
+    device_id=fleurop["device_id"],
 )
 
 # Ausschließlich Testumgebung zulassen
@@ -110,7 +112,7 @@ while True:
         elif choice == "4":
             print("\n--- SELL ---")
 
-            ean = input("EAN (optional): ").strip()
+            ean = input("EAN : ").strip()
 
             result = api.sell(
                 card_id=card_id,
@@ -134,15 +136,13 @@ while True:
         elif choice == "6":
             print("\n--- REDEEM_TYPE ---")
             card_type = input("Kartenart: ").strip()
-            value_cent = input(
-                "Betrag in Cent (leer = vollständig): "
-            ).strip()
+            value_cent = input("Betrag in Cent: ").strip()
 
             result = api.redeem_type(
                 card_id=card_id,
                 card_type=card_type,
                 operator=operator,
-                value_cent=value_cent or None,
+                value_cent=value_cent,
             )
 
         print("\n--- API RESPONSE ---")

@@ -12,9 +12,15 @@
         "python": ["requests"],
     },
     "data": [
+        "security/ir.model.access.csv",
         "views/loyalty_program_views.xml",
         "views/pos_config_views.xml",
     ],
+    "assets": {
+        "point_of_sale._assets_pos": [
+            "ast_fleurop_de_voucher/static/src/app/**/*",
+        ],
+    },    
     "installable": True,
     "application": False,
     "auto_install": False,

@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="ast_fleurop_de_voucher.FleuropCardPopup">
+        <Dialog title="props.title" size="'md'">
+
+            <!-- Kartenart -->
+            <div class="mb-3">
+                <label class="form-label fw-bold">
+                    Kartenart
+                </label>
+
+                <select
+                    class="form-select form-select-lg"
+                    t-model="state.cardType"
+                    t-on-change="resetResult"
+                    t-att-disabled="state.loading">
+
+                    <t t-foreach="state.cardTypes"
+                       t-as="card"
+                       t-key="card.type">
+
+                        <option t-att-value="card.type">
+                            <t t-esc="card.name"/>
+                        </option>
+
+                    </t>
+                </select>
+            </div>
+
+            <!-- Gutscheinnummer -->
+            <div class="mb-3">
+                <label class="form-label fw-bold">
+                    Gutscheinnummer
+                </label>
+
+                <div class="input-group">
+                    <input
+                        type="text"
+                        class="form-control form-control-lg"
+                        autocomplete="off"
+                        placeholder="Gutscheinnummer scannen …"
+                        t-ref="cardInput"
+                        t-model="state.cardId"
+                        t-on-input="resetResult"
+                        t-on-keydown="onCardKeydown"
+                        t-att-disabled="state.loading"/>
+
+                    <button
+                        class="btn btn-primary"
+                        t-on-click="readCard"
+                        t-att-disabled="state.loading">
+
+                        <i class="fa fa-barcode"/>
+                    </button>
+                </div>
+            </div>
+
+            <!-- EAN für Fremdkarten -->
+            <div class="mb-3" t-if="state.cardType === '03'">
+                <label class="form-label fw-bold">
+                    EAN
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control form-control-lg"
+                    autocomplete="off"
+                    placeholder="EAN scannen …"
+                    t-model="state.ean"
+                    t-on-input="resetResult"
+                    t-on-keydown="onCardKeydown"
+                    t-att-disabled="state.loading"/>
+            </div>
+
+            <!-- Ladeanimation -->
+            <div t-if="state.loading"
+                 class="text-center p-4">
+
+                <i class="fa fa-spinner fa-spin fa-2x"/>
+
+                <div class="mt-2">
+                    Fleurop-Abfrage läuft …
+                </div>
+            </div>
+
+            <!-- Fehlermeldung -->
+            <div t-if="state.error"
+                 class="alert alert-danger">
+
+                <i class="fa fa-exclamation-circle me-2"/>
+                <t t-esc="state.error"/>
+            </div>
+
+            <!-- Karteninformationen -->
+            <div t-if="state.result"
+                 class="border rounded bg-light p-3">
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Marke</span>
+                    <strong t-esc="getCardData('Marke')"/>
+                </div>
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Gutscheinart</span>
+
+                    <strong>
+                        <t t-if="state.result.isFlexible">
+                            Flexibel
+                        </t>
+                        <t t-else="">
+                            Festwert
+                        </t>
+                    </strong>
+                </div>
+
+                <hr/>
+
+                <div class="text-center py-2">
+                    <div class="text-muted">
+                        Gutscheinwert
+                    </div>
+
+                    <div class="display-5 fw-bold text-success">
+                        <t t-esc="cardValue"/> €
+                    </div>
+                </div>
+
+                <hr/>
+
+                <!-- Status -->
+                <div class="mb-3">
+                    <t t-esc="state.result.statusMessage"/>
+                </div>
+
+                <!-- Verfügbare Aktionen -->
+                <div class="d-flex flex-wrap gap-2">
+
+                    <t t-foreach="state.result.actionList"
+                       t-as="action"
+                       t-key="action.action">
+
+                        <span t-att-class="isActionAllowed(action.action)
+                            ? 'badge text-bg-success'
+                            : 'badge text-bg-secondary'">
+
+                            <i t-att-class="isActionAllowed(action.action)
+                                ? 'fa fa-check me-1'
+                                : 'fa fa-times me-1'"/>
+
+                            <t t-esc="action.label"/>
+                        </span>
+
+                    </t>
+                </div>
+                                <!-- Buchungsbetrag -->
+                <div t-if="bookingAction" class="mt-3">
+
+                    <hr/>
+
+                    <label class="form-label fw-bold">
+                        <t t-esc="bookingLabel"/>
+                    </label>
+
+                    <div class="input-group input-group-lg">
+
+                        <input
+                            type="text"
+                            inputmode="decimal"
+                            class="form-control text-end fw-bold"
+                            placeholder="0,00"
+                            autocomplete="off"
+                            t-model="state.amount"
+                            t-att-readonly="!amountEditable"
+                            t-att-disabled="state.loading"/>
+
+                        <span class="input-group-text">
+                            €
+                        </span>
+
+                    </div>
+
+                    <div t-if="bookingAction === 'recharge_type'"
+                         class="form-text">
+                        Aufladebetrag: 5,00 € bis 300,00 €
+                    </div>
+
+                    <div t-if="state.amount and amountError"
+                         class="text-danger mt-2">
+
+                        <i class="fa fa-exclamation-circle me-1"/>
+                        <t t-esc="amountError"/>
+
+                    </div>
+
+                    <!-- Restguthaben bei Flexi-Einlösung -->
+                    <div t-if="bookingAction === 'redeem_type' and !amountError"
+                         class="d-flex justify-content-between mt-3">
+
+                        <span>Verbleibendes Guthaben</span>
+
+                        <strong>
+                            <t t-esc="remainingValue"/> €
+                        </strong>
+
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Schaltflächen -->
+            <t t-set-slot="footer">
+
+                <button
+                    class="btn btn-primary btn-lg"
+                    t-on-click="confirm"
+                    t-att-disabled="!canConfirm">
+
+                    <i class="fa fa-check me-2"/>
+                    Übernehmen
+
+                </button>
+
+                <button
+                    class="btn btn-secondary btn-lg"
+                    t-on-click="close">
+                    Abbrechen
+                </button>
+
+            </t>
+
+        </Dialog>
+    </t>
+
+</templates>
