@@ -7,8 +7,6 @@
 
 Dieses Modul integriert Fleurop-Gutscheine in das Point of Sale (POS) von Odoo 19 / OCB. Es ermöglicht den Verkauf und die Einlösung von Fleurop-Gutscheinen direkt an der Kasse und bindet die externe Fleurop-Gutscheinverwaltung in den regulären Kassenabschluss ein.
 
-Die Integration kommt ohne Änderungen am Odoo-/OCB-Core aus.
-
 ## Funktionsumfang
 
 - Verkauf von Festwert- und Flexwertgutscheinen
@@ -20,7 +18,8 @@ Die Integration kommt ohne Änderungen am Odoo-/OCB-Core aus.
 - Anzeige des Ablaufdatums, sofern von der Schnittstelle geliefert
 - Erfassung von Gutscheinnummern per Tastatur oder kompatiblem Barcode-Scanner
 - Serverseitige Buchungsprüfung und separates Buchungsjournal
-- Unterstützung der Testumgebung der Fleurop-Schnittstelle
+- Unterstützung der Testumgebung der Fleurop-Schnittstelle 
+(muss von Fleurop eingerichtet werden - nur für Entwickler)
 
 Eine Wiederaufladung ist technisch vorgesehen, wird jedoch derzeit von Fleurop im getesteten Ablauf nicht angeboten. Die verfügbaren Aktionen richten sich nach dem von der Schnittstelle gelieferten Kartenstatus.
 
@@ -32,7 +31,7 @@ Fleurop-Gutscheine werden bewusst unabhängig von der Odoo-Loyalty-Gutscheinverw
 | --- | --- |
 | Verkauf | Regulärer POS-Artikel mit Fleurop-Buchungsdaten |
 | Einlösung | Eigene Fleurop-Zahlungsmethode |
-| Festwert-Restbetrag | Regulärer Odoo-Geschenkgutschein über `pos_loyalty` |
+| Festwert-Restbetrag | Regulärer Odoo-Geschenkgutschein über `pos_loyalty` oder Artikel |
 | Flexwert-Restbetrag | Verbleibt auf der Fleurop-Karte |
 | Externe Buchung | Fleurop-Schnittstelle mit serverseitigem Buchungsjournal |
 | Gutscheindruck | Optional über das separate Modul `ast_giftcard_zpl` |
@@ -44,7 +43,6 @@ Die Verantwortlichkeiten bleiben getrennt: Fleurop verwaltet Fleurop-Gutscheine,
 
 - Odoo 19.0 / OCB
 - Installiertes Point of Sale (`point_of_sale`)
-- Installierte POS-Gutscheinverwaltung (`pos_loyalty`)
 - Zugangsdaten und Berechtigung für die Fleurop-Schnittstelle
 - POS-Konfiguration mit EUR als Währung
 
@@ -52,6 +50,8 @@ Optional:
 
 - `ast_giftcard_zpl` für den automatischen Druck von Odoo-Geschenkgutscheinen auf einem Zebra-Drucker
 - Eine geeignete TSE-Integration für den fiskalischen Betrieb in Deutschland
+- Installierte POS-Gutscheinverwaltung (`pos_loyalty`)
+
 
 ## Installation
 
@@ -61,15 +61,6 @@ Optional:
 4. Die POS-Konfiguration entsprechend den folgenden Hinweisen einrichten.
 5. Eine neue POS-Sitzung öffnen bzw. die POS-Oberfläche neu laden.
 
-Ein bestehendes Modul kann über die übliche Odoo-Modulaktualisierung aktualisiert werden:
-
-```bash
-odoo-bin -c /pfad/zur/odoo.conf -d DATENBANK \
-    -u ast_fleurop_de_voucher --stop-after-init
-```
-
-Der konkrete Programm- und Konfigurationspfad ist an die jeweilige Installation anzupassen.
-
 ## Konfiguration
 
 In der jeweiligen POS-Konfiguration:
@@ -77,13 +68,10 @@ In der jeweiligen POS-Konfiguration:
 1. Fleurop-Integration aktivieren.
 2. Zugangsdaten und Partnerkennung für die Fleurop-Schnittstelle hinterlegen.
 3. Die Testumgebung auswählen.
-4. Einen im POS verfügbaren Verkaufsartikel für Fleurop-Gutscheine hinterlegen (z. B. „Fleuracheque“).
-5. Einen Restwertartikel hinterlegen, der einem aktiven Odoo-Geschenkgutscheinprogramm zugeordnet ist.
+4. Einen im POS verfügbaren Verkaufsartikel für Fleurop-Gutscheine hinterlegen (z. B. „Fleurop-Gutschein“ oder "FLORACHEQUE").
+5. Einen Restwertartikel hinterlegen, z.B. "Eigener Gutschein".
 6. Eine Zahlungsmethode vom Typ Fleurop einrichten und der Kasse zuordnen.
-
-Der Fleurop-Verkaufsartikel benötigt kein eigenes Odoo-Geschenkgutscheinprogramm. Der Restwertartikel hingegen verwendet ausdrücklich die reguläre Odoo-Geschenkgutscheinlogik.
-
-Zugangsdaten gehören nicht in das Git-Repository.
+7. Zahlungsmethode mit "Fleurop-Gutschein" integrieren.
 
 ## Bedienung
 
@@ -149,9 +137,9 @@ Das Modul befindet sich in Entwicklung. Die folgenden Abläufe wurden in der Tes
 - [x] Flexwertverkauf
 - [x] Flexwert-Teileinlösung mit verbleibendem Guthaben
 - [x] Übergabe an die vorhandene TSE-Integration
-- [ ] Barzahlung mit Rückgeld abschließend prüfen
+- [x] Barzahlung mit Rückgeld abschließend prüfen
 - [ ] Flexwertgutschein vollständig aufbrauchen
-- [ ] Entfernen einer Fleurop-Zahlung einschließlich Restwertartikel vor Validierung prüfen
+- [x] Entfernen einer Fleurop-Zahlung einschließlich Restwertartikel vor Validierung prüfen
 - [ ] Fehlerfälle, Verbindungsabbrüche und konkurrierende Buchungen systematisch testen
 - [ ] Barcode-Scanner im praktischen Einsatz prüfen
 - [ ] Fiskalische Abbildung und DSFinV-K-Export in der separaten TSE-Implementierung prüfen
@@ -162,8 +150,6 @@ Die erfolgreiche Übergabe an die TSE stellt keinen Nachweis einer korrekten fis
 ## Kompatibilität und Updates
 
 Die Implementierung nutzt die POS-Modelle und Erweiterungspunkte von Odoo 19 / OCB. Eine Kompatibilität mit älteren oder neueren Odoo-Versionen ist nicht geprüft.
-
-Beim Upgrade von früheren Entwicklungsständen mit Loyalty-basierter Fleurop-Integration können Datenbankmigrationen erforderlich sein. Insbesondere wurde die Zuordnung im Buchungsjournal von Loyalty-Programmen auf Verkaufs- und Zahlungspositionen umgestellt. Bestehende Datenbanken sollten vor einem Upgrade gesichert werden.
 
 ---
 

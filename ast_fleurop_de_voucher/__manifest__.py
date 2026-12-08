@@ -2,11 +2,20 @@
     "name": "Fleurop DE Voucher",
     "version": "19.0.1.0.0",
     "summary": "Integration der Fleurop-Gutscheine in Odoo POS",
-    "author": "AST",
+    "description": """
+        Integration der Fleurop-Gutscheine in Odoo POS.
+
+        * Verkauf von Festwert- und Flexwertgutscheinen
+        * Vollstaendige Einloesung und Teileinloesung
+        * Restwertverarbeitung ueber Odoo-Geschenkkarten
+        * Persistentes Buchungsjournal mit Schutz vor Doppelbuchungen
+        * Unterstuetzung der Fleurop-Testumgebung
+        """,
+    "author": "Alfred Stuiber",
     "license": "AGPL-3",
     "category": "Sales/Point of Sale",
     "depends": [
-        "pos_loyalty",
+        "point_of_sale",
     ],
     "external_dependencies": {
         "python": ["requests"],

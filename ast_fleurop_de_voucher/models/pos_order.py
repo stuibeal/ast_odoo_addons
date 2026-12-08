@@ -204,7 +204,7 @@ class PosOrder(models.Model):
 
         if self.currency_id.compare_amounts(
             paid, self.amount_total
-        ) != 0:
+        ) < 0:
             raise UserError(
                 "Der Fleurop-Auftrag ist nicht vollständig "
                 "oder nicht korrekt bezahlt."
