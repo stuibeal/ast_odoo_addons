@@ -1,6 +1,7 @@
 import { Component, onMounted, useRef, useState } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
+import { useAutofocus } from "@web/core/utils/hooks";
 
 export class FleuropCardPopup extends Component {
     static template = "ast_fleurop_de_voucher.FleuropCardPopup";
@@ -16,7 +17,7 @@ export class FleuropCardPopup extends Component {
 
     setup() {
         this.pos = usePos();
-        this.inputRef = useRef("cardInput");
+        this.inputRef = useAutofocus({refName: "cardInput",});
 
         this.state = useState({
             cardTypes: [],
@@ -31,7 +32,6 @@ export class FleuropCardPopup extends Component {
 
         onMounted(async () => {
             await this.loadCardTypes();
-            this.inputRef.el?.focus();
         });
     }
 

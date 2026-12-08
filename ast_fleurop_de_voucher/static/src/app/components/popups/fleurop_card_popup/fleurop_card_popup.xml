@@ -43,8 +43,7 @@
                         t-ref="cardInput"
                         t-model="state.cardId"
                         t-on-input="resetResult"
-                        t-on-keydown="onCardKeydown"
-                        t-att-disabled="state.loading"/>
+                        t-on-keydown="onCardKeydown"/>
 
                     <button
                         class="btn btn-primary"
@@ -280,7 +279,7 @@
                 </button>
 
             </t>
-            
+
         </Dialog>
     </t>
 
