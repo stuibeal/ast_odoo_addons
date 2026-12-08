@@ -76,17 +76,16 @@ patch(PaymentScreen.prototype, {
                 return false;
             }
 
-            remainderLine = await this.pos.addLineToOrder(
+            remainderLine = await this.pos.addLineToCurrentOrder(
                 {
                     product_tmpl_id: product.product_tmpl_id,
                     product_id: product,
                     price_unit: payload.remainderCent / 100,
                     qty: 1,
                 },
-                order,
                 { merge: false }
             );
-
+            
             if (!remainderLine) {
                 return false;
             }

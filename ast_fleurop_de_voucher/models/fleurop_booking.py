@@ -35,15 +35,16 @@ class FleuropBooking(models.Model):
         ondelete="restrict",
     )
 
-    program_id = fields.Many2one(
-        comodel_name="loyalty.program",
-        string="Geschenkkartenprogramm",
+    source_type = fields.Selection(
+        selection=[
+            ("sale", "Verkaufsposition"),
+            ("payment", "Zahlungsposition"),
+        ],
+        string="Buchungsquelle",
         required=True,
         readonly=True,
-        ondelete="restrict",
-        index=True,
     )
-
+    
     session_id = fields.Many2one(
         comodel_name="pos.session",
         string="Kassensitzung",

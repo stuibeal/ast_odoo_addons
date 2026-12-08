@@ -16,9 +16,32 @@ patch(OrderPaymentValidation.prototype, {
     async shouldHideValidationBehindFeedbackScreen() {
         const order = this.order;
 
-        const hasFleurop = order.lines.some(
-            (line) => line.fleurop_booking_action
+        const saleProductId =
+            this.pos.config.fleurop_sale_product_id?.id;
+
+        const hasFleuropData = (position) => (
+            position.fleurop_booking_action
+            || position.fleurop_card_id
+            || position.fleurop_card_type
+            || position.fleurop_ean
+            || position.fleurop_amount_cent
         );
+
+        const hasFleurop =
+            order.lines.some(
+                (line) => (
+                    (saleProductId
+                        && line.product_id?.id === saleProductId)
+                    || hasFleuropData(line)
+                )
+            )
+            || order.payment_ids.some(
+                (payment) => (
+                    payment.payment_method_id?.payment_method_type
+                        === "fleurop"
+                    || hasFleuropData(payment)
+                )
+            );
 
         if (!hasFleurop) {
             return super.shouldHideValidationBehindFeedbackScreen(

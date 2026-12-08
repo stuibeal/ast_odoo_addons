@@ -256,96 +256,6 @@ class PosConfig(models.Model):
         finally:
             api.close()
 
-    def fleurop_prepare_sale(self, program_id, card_id, card_type, ean=""):
-        """Physische Fleurop-Karte für den POS-Verkauf vorbereiten."""
-        self.ensure_one()
-        self.check_access("read")
-
-        program = self.env["loyalty.program"].browse(
-            program_id
-        ).exists()
-
-        if (
-            not program
-            or not program.is_fleurop
-            or program.program_type != "gift_card"
-            or not program.active
-            or not program.pos_ok
-        ):
-            raise UserError(
-                "Ungültiges Fleurop-Geschenkkartenprogramm."
-            )
-
-        if (
-            program.pos_config_ids
-            and self not in program.pos_config_ids
-        ):
-            raise UserError(
-                "Das Fleurop-Programm ist für diese "
-                "Kasse nicht freigegeben."
-            )
-
-        if (
-            program.company_id
-            and program.company_id != self.company_id
-        ):
-            raise UserError(
-                "Das Fleurop-Programm gehört zu "
-                "einem anderen Unternehmen."
-            )
-
-        if program.currency_id != self.currency_id:
-            raise UserError(
-                "Das Fleurop-Programm verwendet "
-                "eine andere Währung."
-            )
-
-        status = self.fleurop_read_card(
-            card_id, card_type, ean
-        )
-
-        if status["bookingAction"] not in (
-            "sell",
-            "recharge_type",
-        ):
-            raise UserError(
-                "Dieser Fleurop-Gutschein kann "
-                "nicht verkauft oder aufgeladen werden."
-            )
-
-        Card = self.env["loyalty.card"].sudo()
-
-        card = Card.search([
-            ("code", "=", status["cardId"]),
-        ], limit=1)
-
-        if card:
-            if card.program_id != program:
-                raise UserError(
-                    "Diese Gutscheinnummer ist bereits "
-                    "einem anderen Programm zugeordnet."
-                )
-        else:
-            card = Card.with_context(
-                loyalty_no_mail=True,
-                action_no_send_mail=True,
-            ).create({
-                "program_id": program.id,
-                "code": status["cardId"],
-                "points": 0.0,
-            })
-
-        card_fields = card._load_pos_data_fields(self)
-
-        return {
-            "status": status,
-            "data": {
-                "loyalty.card": card.read(
-                    card_fields, load=False
-                ),
-            },
-        }
-
     def _fleurop_check_booking_session(self, session_id):
         """Berechtigung und Kassensitzung prüfen."""
 
@@ -437,45 +347,8 @@ class PosConfig(models.Model):
             "fleurop_environment": environment,
         }
 
-    def _fleurop_check_booking_program(self, program_id):
-        """Fleurop-Geschenkkartenprogramm prüfen."""
-
-        self.ensure_one()
-        self.check_access("read")
-
-        if type(program_id) is not int or program_id <= 0:
-            raise UserError(
-                "Ungültiges Fleurop-Geschenkkartenprogramm."
-            )
-
-        program = self._get_program_ids().filtered(
-            lambda p: p.id == program_id
-        )
-
-        if (
-            not program
-            or not program.active
-            or not program.is_fleurop
-            or program.program_type != "gift_card"
-        ):
-            raise UserError(
-                "Das Fleurop-Geschenkkartenprogramm "
-                "ist an dieser Kasse nicht verfügbar."
-            )
-
-        if (
-            program.company_id
-            and program.company_id != self.company_id
-        ):
-            raise UserError(
-                "Das Fleurop-Programm gehört zu "
-                "einem anderen Unternehmen."
-            )
-
-        return program
-
     def fleurop_book_order(self, session_id, order_uuid):
-        """Fleurop-Verkaufspositionen eines Entwurfs buchen."""
+        """Fleurop-Positionen eines Auftragsentwurfs buchen."""
 
         self.ensure_one()
 
@@ -501,36 +374,9 @@ class PosConfig(models.Model):
 
         order.check_access("write")
 
-        if order.state != "draft":
-            raise UserError(
-                "Der Kassenauftrag befindet sich nicht "
-                "mehr im Entwurfszustand."
-            )
-
-        environment = self._fleurop_get_booking_environment()
-
         order._check_fleurop_payment()
 
-        # Während der Entwicklung ausschließlich Testbuchungen.
-        if environment["fleurop_environment"] != "test":
-            raise UserError(
-                "Fleurop-Buchungen sind derzeit nur "
-                "im Testsystem freigegeben."
-            )
-
-        Booking = self.env["fleurop.booking"]
-
-        bookings = []
-
-        for line in order._check_fleurop_order_lines():
-            values = self._fleurop_prepare_sale_booking(
-                order,
-                line,
-                session,
-                environment,
-            )
-
-            bookings.append(values)
+        bookings = order._prepare_fleurop_bookings()
 
         if not bookings:
             raise UserError(
@@ -538,16 +384,17 @@ class PosConfig(models.Model):
                 "Fleurop-Buchungspositionen."
             )
 
-        card_ids = [
-            values["card_id"]
+        # Während der Entwicklung ausschließlich Testbuchungen.
+        if any(
+            values["fleurop_environment"] != "test"
             for values in bookings
-        ]
-
-        if len(card_ids) != len(set(card_ids)):
+        ):
             raise UserError(
-                "Ein Fleurop-Gutschein ist mehrfach "
-                "im Auftrag enthalten."
+                "Fleurop-Buchungen sind derzeit nur "
+                "im Testsystem freigegeben."
             )
+
+        Booking = self.env["fleurop.booking"]
 
         results = []
 
@@ -570,23 +417,20 @@ class PosConfig(models.Model):
     ):
         """Buchungsdaten einer Verkaufsposition prüfen."""
 
+        if (
+            not self.fleurop_sale_product_id
+            or line.product_id != self.fleurop_sale_product_id
+        ):
+            raise UserError(
+                "Ungültiger Fleurop-Verkaufsartikel."
+            )
+
         if line.fleurop_booking_action not in (
             "sell",
             "recharge_type",
         ):
             raise UserError(
-                "Diese Fleurop-Buchungsaktion wird "
-                "noch nicht unterstützt."
-            )
-
-        if (
-            not line.uuid
-            or not line.fleurop_card_id
-            or not line.fleurop_card_type
-            or line.fleurop_amount_cent <= 0
-        ):
-            raise UserError(
-                "Unvollständige Fleurop-Buchungsdaten."
+                "Ungültige Fleurop-Verkaufsaktion."
             )
 
         if line.qty != 1 or line.discount != 0:
@@ -595,57 +439,103 @@ class PosConfig(models.Model):
                 "dürfen nicht verändert werden."
             )
 
-        amount = line.fleurop_amount_cent / 100
-
         if order.currency_id.compare_amounts(
             line.price_subtotal_incl,
-            amount,
+            line.fleurop_amount_cent / 100,
         ) != 0:
             raise UserError(
                 "Positionsbetrag und Fleurop-Buchungsbetrag "
                 "stimmen nicht überein."
             )
 
-        card = self.env["loyalty.card"].sudo().search([
-            ("code", "=", line.fleurop_card_id),
-        ], limit=1)
-
-        if not card:
-            raise UserError(
-                "Die Fleurop-Karte wurde noch nicht "
-                "in Odoo registriert."
-            )
-
-        program = self._fleurop_check_booking_program(
-            card.program_id.id
+        return self._fleurop_prepare_booking_values(
+            order,
+            line,
+            session,
+            environment,
+            "sale",
         )
 
+    def _fleurop_prepare_payment_booking(
+        self,
+        order,
+        payment,
+        session,
+        environment,
+    ):
+        """Buchungsdaten einer Zahlungsposition prüfen."""
+
         if (
-            program.pricelist_ids
-            and order.pricelist_id not in program.pricelist_ids
+            payment.payment_method_id.payment_method_type
+            != "fleurop"
         ):
             raise UserError(
-                "Das Fleurop-Programm ist für die "
-                "Auftragspreisliste nicht verfügbar."
+                "Ungültige Fleurop-Zahlungsmethode."
             )
 
-        if line.product_id not in program.trigger_product_ids:
+        if payment.fleurop_booking_action not in (
+            "redeem",
+            "redeem_type",
+        ):
             raise UserError(
-                "Das Produkt gehört nicht zum "
-                "Fleurop-Geschenkkartenprogramm."
+                "Ungültige Fleurop-Einlösungsaktion."
+            )
+
+        if payment.is_change:
+            raise UserError(
+                "Fleurop darf nicht als Rückgeld verwendet werden."
+            )
+
+        if order.currency_id.compare_amounts(
+            payment.amount,
+            payment.fleurop_amount_cent / 100,
+        ) != 0:
+            raise UserError(
+                "Zahlungsbetrag und Fleurop-Buchungsbetrag "
+                "stimmen nicht überein."
+            )
+
+        return self._fleurop_prepare_booking_values(
+            order,
+            payment,
+            session,
+            environment,
+            "payment",
+        )
+
+    def _fleurop_prepare_booking_values(
+        self,
+        order,
+        position,
+        session,
+        environment,
+        source_type,
+    ):
+        """Gemeinsame Buchungsdaten für das Journal erzeugen."""
+
+        if (
+            not order.uuid
+            or not position.uuid
+            or not position.fleurop_card_id
+            or not position.fleurop_card_type
+            or not position.fleurop_booking_action
+            or position.fleurop_amount_cent <= 0
+        ):
+            raise UserError(
+                "Unvollständige Fleurop-Buchungsdaten."
             )
 
         return {
             "order_uuid": order.uuid,
-            "line_uuid": line.uuid,
+            "line_uuid": position.uuid,
+            "source_type": source_type,
             "config_id": self.id,
             "session_id": session.id,
-            "program_id": program.id,
             "user_id": self.env.uid,
-            "card_id": line.fleurop_card_id,
-            "card_type": line.fleurop_card_type,
-            "ean": line.fleurop_ean or False,
-            "booking_action": line.fleurop_booking_action,
-            "amount_cent": line.fleurop_amount_cent,
+            "card_id": position.fleurop_card_id,
+            "card_type": position.fleurop_card_type,
+            "ean": position.fleurop_ean or False,
+            "booking_action": position.fleurop_booking_action,
+            "amount_cent": position.fleurop_amount_cent,
             **environment,
         }

@@ -13,7 +13,6 @@
     },
     "data": [
         "security/ir.model.access.csv",
-        "views/loyalty_program_views.xml",
         "views/pos_config_views.xml",
     ],
     "assets": {
