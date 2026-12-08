@@ -113,6 +113,24 @@
                     </strong>
                 </div>
 
+                <div t-if="getCardData('Ablaufdatum')"
+                    class="d-flex justify-content-between mb-2">
+
+                    <span>Gültig bis</span>
+
+                    <strong t-att-class="isExpired ? 'text-danger' : ''"
+                            t-esc="getCardData('Ablaufdatum')"/>
+
+                </div>
+
+                <div t-if="isExpired"
+                    class="alert alert-danger mt-3 mb-2">
+
+                    <i class="fa fa-exclamation-circle me-2"/>
+                    Dieser Gutschein ist abgelaufen.
+
+                </div>
+
                 <hr/>
 
                 <div class="text-center py-2">

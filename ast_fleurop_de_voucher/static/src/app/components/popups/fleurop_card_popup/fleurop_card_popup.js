@@ -83,6 +83,23 @@ export class FleuropCardPopup extends Component {
         return "";
     }
 
+    get isExpired() {
+        const expiry = this.getCardData("Ablaufdatum");
+
+        if (!expiry || !/^\d{2}\.\d{2}\.\d{4}$/.test(expiry)) {
+            return false;
+        }
+
+        const [day, month, year] = expiry.split(".").map(Number);
+
+        const expiryDate = new Date(year, month - 1, day);
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        return expiryDate < today;
+    }
+
     formatCent(valueCent) {
         return (valueCent / 100).toFixed(2).replace(".", ",");
     }
