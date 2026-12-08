@@ -10,6 +10,8 @@ export class FleuropCardPopup extends Component {
         title: String,
         getPayload: Function,
         close: Function,
+        mode: { type: String, optional: true },
+        dueAmountCent: { type: Number, optional: true },
     };
 
     setup() {
@@ -87,6 +89,51 @@ export class FleuropCardPopup extends Component {
 
     get bookingAction() {
         return this.state.result?.bookingAction || null;
+    }
+
+    get mode() {
+        return this.props.mode || "sale";
+    }
+
+    get actionAllowed() {
+        if (this.mode === "redeem") {
+            return ["redeem", "redeem_type"].includes(
+                this.bookingAction
+            );
+        }
+
+        return ["sell", "recharge_type"].includes(
+            this.bookingAction
+        );
+    }
+
+    get maxRedeemCent() {
+        return Math.max(
+            0,
+            Math.min(
+                this.cardValueCent,
+                this.props.dueAmountCent ?? 0
+            )
+        );
+    }
+
+    get remainderCent() {
+        if (
+            this.mode !== "redeem"
+            || this.bookingAction !== "redeem"
+        ) {
+            return 0;
+        }
+
+        return Math.max(
+            0,
+            this.cardValueCent
+                - (this.props.dueAmountCent ?? 0)
+        );
+    }
+
+    get remainderValue() {
+        return this.formatCent(this.remainderCent);
     }
 
     get cardValueCent() {
@@ -170,6 +217,11 @@ export class FleuropCardPopup extends Component {
                     return "Der Einlösebetrag übersteigt "
                         + "das vorhandene Guthaben.";
                 }
+
+                if (amount > this.maxRedeemCent) {
+                    return "Der Einlösebetrag übersteigt "
+                        + "den offenen Zahlungsbetrag.";
+                }
                 break;
 
             default:
@@ -183,9 +235,14 @@ export class FleuropCardPopup extends Component {
         return Boolean(
             this.state.result
             && this.bookingAction
+            && this.actionAllowed
             && !this.state.loading
             && !this.state.error
             && !this.amountError
+            && (
+                this.mode !== "redeem"
+                || this.props.dueAmountCent > 0
+            )
         );
     }
 
@@ -279,9 +336,20 @@ export class FleuropCardPopup extends Component {
                 ]
             );
 
+            if (!this.actionAllowed) {
+                this.state.error = this.mode === "redeem"
+                    ? "Dieser Gutschein kann nicht eingelöst werden."
+                    : "Dieser Gutschein kann nicht verkauft werden.";
+                return;
+            }
+
             if (this.bookingAction === "recharge_type") {
                 this.state.amount = "";
-            } else if (this.bookingAction) {
+            } else if (this.bookingAction === "redeem_type") {
+                this.state.amount = this.formatCent(
+                    this.maxRedeemCent
+                );
+            } else {
                 this.state.amount = this.cardValue;
             }
 
@@ -307,6 +375,7 @@ export class FleuropCardPopup extends Component {
             bookingAction: this.bookingAction,
             valueCent: this.cardValueCent,
             amountCent: this.amountCent,
+            remainderCent: this.remainderCent,
         });
 
         this.props.close();

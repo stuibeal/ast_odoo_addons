@@ -60,31 +60,23 @@
                         </div>
 
                         <div class="row mt8">
-                            <label string="Restwertprogramm"
-                                   for="fleurop_remainder_program_id"
+                            <label string="Verkaufsartikel"
+                                   for="fleurop_sale_product_id"
                                    class="col-lg-4 o_light_label"/>
 
-                            <field name="fleurop_remainder_program_id"
+                            <field name="fleurop_sale_product_id"
                                    class="col-lg-8"
-                                   options="{'no_create': True, 'no_open': True}"
-                                   domain="[
-                                       ('program_type', '=', 'gift_card'),
-                                       ('is_fleurop', '=', False),
-                                       ('active', '=', True),
-                                       ('pos_ok', '=', True),
-                                       ('company_id', 'in', [False, company_id]),
-                                       ('currency_id', '=', currency_id),
-                                       '|',
-                                       ('pos_config_ids', '=', False),
-                                       ('pos_config_ids', 'in', [id])
-                                   ]"/>
+                                   options="{'no_create': True, 'no_open': True}"/>
                         </div>
 
-                        <div class="text-muted mt4"
-                             style="font-size:12px;">
-                            Eigenes Geschenkkartenprogramm zur
-                            Ausstellung von Restwertgutscheinen
-                            bei Fleurop-Festwertgutscheinen.
+                        <div class="row mt8">
+                            <label string="Restwert-Artikel"
+                                   for="fleurop_remainder_product_id"
+                                   class="col-lg-4 o_light_label"/>
+
+                            <field name="fleurop_remainder_product_id"
+                                   class="col-lg-8"
+                                   options="{'no_create': True, 'no_open': True}"/>
                         </div>
 
                         <div class="row mt12">

@@ -1,18 +1,25 @@
 import { patch } from "@web/core/utils/patch";
-import { PosStore } from "@point_of_sale/app/services/pos_store";
+import { _t } from "@web/core/l10n/translation";
 import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
-import { _t } from "@web/core/l10n/translation";
+import { PosStore } from "@point_of_sale/app/services/pos_store";
 
-import { FleuropCardPopup } from
-    "../components/popups/fleurop_card_popup/fleurop_card_popup";
-
+import { FleuropCardPopup } from "@ast_fleurop_de_voucher/app/components/popups/fleurop_card_popup/fleurop_card_popup";
 
 patch(PosStore.prototype, {
 
-    async _setupGiftCardOptions(program, options) {
-        if (!program.is_fleurop) {
-            return super._setupGiftCardOptions(...arguments);
+    async addLineToOrder(vals, order, opts = {}, configure = true) {
+        const saleProduct = this.config.fleurop_sale_product_id;
+
+        const templateId = typeof vals.product_tmpl_id === "number"
+            ? vals.product_tmpl_id
+            : vals.product_tmpl_id?.id;
+
+        if (
+            !saleProduct
+            || templateId !== saleProduct.product_tmpl_id.id
+        ) {
+            return super.addLineToOrder(...arguments);
         }
 
         if (!this.config.fleurop_enabled) {
@@ -22,7 +29,7 @@ patch(PosStore.prototype, {
                     "Fleurop ist an dieser Kasse nicht aktiviert."
                 ),
             });
-            return false;
+            return;
         }
 
         const payload = await makeAwaitable(
@@ -34,7 +41,7 @@ patch(PosStore.prototype, {
         );
 
         if (!payload) {
-            return false;
+            return;
         }
 
         try {
@@ -47,10 +54,8 @@ patch(PosStore.prototype, {
                 );
             }
 
-            const order = this.getOrder();
-
             const alreadyAdded = order.getOrderlines().some(
-                (line) => line._gift_barcode === payload.cardId
+                (line) => line.fleurop_card_id === payload.cardId
             );
 
             if (alreadyAdded) {
@@ -60,19 +65,16 @@ patch(PosStore.prototype, {
                 );
             }
 
-            const result = await this.data.call(
+            const status = await this.data.call(
                 "pos.config",
-                "fleurop_prepare_sale",
+                "fleurop_read_card",
                 [
                     [this.config.id],
-                    program.id,
                     payload.cardId,
                     payload.cardType,
-                    payload.ean,
+                    payload.ean || "",
                 ]
             );
-
-            const status = result.status;
 
             if (
                 status.bookingAction !== payload.bookingAction
@@ -84,47 +86,28 @@ patch(PosStore.prototype, {
                 );
             }
 
-            const cardData = result.data["loyalty.card"][0];
+            return await super.addLineToOrder(
+                {
+                    ...vals,
+                    product_tmpl_id: saleProduct.product_tmpl_id,
+                    product_id: saleProduct,
+                    price_unit: payload.amountCent / 100,
+                    qty: 1,
 
-            await this.data.read(
-                "loyalty.card",
-                [cardData.id]
+                    fleurop_card_id: status.cardId,
+                    fleurop_card_type: status.cardType,
+                    fleurop_ean: status.ean || false,
+                    fleurop_booking_action: status.bookingAction,
+                    fleurop_amount_cent: payload.amountCent,
+                },
+                order,
+                {
+                    ...opts,
+                    merge: false,
+                },
+                false
             );
 
-            const card = this.models["loyalty.card"].get(
-                cardData.id
-            );
-
-            if (!card) {
-                throw new Error(
-                    "Die Fleurop-Karte konnte nicht "
-                    + "in die Kasse geladen werden."
-                );
-            }
-
-            const configured = await super._setupGiftCardOptions(
-                program,
-                options
-            );
-
-            if (!configured) {
-                return false;
-            }
-
-            options.price_unit = payload.amountCent / 100;
-            options.giftBarcode = payload.cardId;
-            options.giftCardId = card;
-
-            options.fleuropBooking = {
-                cardId: status.cardId,
-                cardType: status.cardType,
-                ean: status.ean,
-                bookingAction: status.bookingAction,
-                amountCent: payload.amountCent,
-            };
-
-            return true;
-            
         } catch (error) {
             this.dialog.add(AlertDialog, {
                 title: _t("Fleurop-Gutschein"),
@@ -133,7 +116,7 @@ patch(PosStore.prototype, {
                     || _t("Fehler bei der Gutscheinvorbereitung."),
             });
 
-            return false;
+            return;
         }
     },
 

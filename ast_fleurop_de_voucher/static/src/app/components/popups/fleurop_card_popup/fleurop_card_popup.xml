@@ -205,6 +205,43 @@
 
                     </div>
 
+                    <!-- Restgutschein bei Festwerteinlösung -->
+                    <div t-if="remainderCent > 0"
+                         class="alert alert-warning mt-3 mb-0">
+
+                        <div class="fw-bold mb-2">
+                            <i class="fa fa-info-circle me-2"/>
+                            Festwertgutschein
+                        </div>
+
+                        <p>
+                            Dieser Gutschein muss vollständig
+                            eingelöst werden.
+                        </p>
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Offener Zahlungsbetrag</span>
+                            <strong>
+                                <t t-esc="formatCent(props.dueAmountCent)"/> €
+                            </strong>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <span>Restgutschein</span>
+                            <strong class="fs-4">
+                                <t t-esc="remainderValue"/> €
+                            </strong>
+                        </div>
+
+                        <hr/>
+
+                        <div>
+                            Über den Restbetrag wird ein eigener
+                            Geschenkgutschein ausgestellt.
+                        </div>
+
+                    </div>                    
+
                 </div>
             </div>
 
@@ -216,19 +253,34 @@
                     t-on-click="confirm"
                     t-att-disabled="!canConfirm">
 
-                    <i class="fa fa-check me-2"/>
-                    Übernehmen
+                    <t t-if="remainderCent > 0">
+                        <i class="fa fa-gift me-2"/>
+                        Restgutschein ausstellen
+                    </t>
+
+                    <t t-else="">
+                        <i class="fa fa-check me-2"/>
+                        Übernehmen
+                    </t>
 
                 </button>
 
                 <button
                     class="btn btn-secondary btn-lg"
                     t-on-click="close">
-                    Abbrechen
+
+                    <t t-if="remainderCent > 0">
+                        Zurück
+                    </t>
+
+                    <t t-else="">
+                        Abbrechen
+                    </t>
+
                 </button>
 
             </t>
-
+            
         </Dialog>
     </t>
 

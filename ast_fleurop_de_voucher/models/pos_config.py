@@ -48,22 +48,26 @@ class PosConfig(models.Model):
         copy=False,
     )
 
-    fleurop_remainder_program_id = fields.Many2one(
-        comodel_name="loyalty.program",
-        string="Restwert-Geschenkkartenprogramm",
-        domain=[
-            ("program_type", "=", "gift_card"),
-            ("is_fleurop", "=", False),
-            ("active", "=", True),
-            ("pos_ok", "=", True),
-        ],
+    fleurop_sale_product_id = fields.Many2one(
+        "product.product",
+        string="Fleurop-Verkaufsartikel",
+        domain=[("available_in_pos", "=", True)],
         check_company=True,
         copy=False,
-        help=(
-            "Geschenkkartenprogramm zur Ausstellung eigener "
-            "Restwertgutscheine bei der Einlösung von "
-            "Fleurop-Festwertgutscheinen."
-        ),
+        help="Artikel für den Verkauf und die "
+            "Aufladung von Fleurop-Gutscheinen.",
+    )
+
+    fleurop_remainder_product_id = fields.Many2one(
+        "product.product",
+        string="Restwert-Artikel",
+        domain=[("available_in_pos", "=", True)],
+        check_company=True,
+        copy=False,
+        help="Artikel, der bei einer Festwerteinlösung "
+            "über den offenen Zahlungsbetrag hinaus "
+            "mit dem verbleibenden Restbetrag hinzugefügt wird. "
+            "Üblicherweise ein eigener Geschenkgutschein.",
     )
 
     @api.constrains(
@@ -109,57 +113,6 @@ class PosConfig(models.Model):
                 raise ValidationError(
                     "Bitte eine gültige HTTPS-Adresse "
                     "des Fleurop-MerkurPortals hinterlegen."
-                )
-
-    @api.constrains(
-        "fleurop_enabled",
-        "fleurop_remainder_program_id",
-        "company_id",
-    )
-    def _check_fleurop_remainder_program(self):
-        for config in self.sudo():
-            if not config.fleurop_enabled:
-                continue
-
-            program = config.fleurop_remainder_program_id
-
-            if not program:
-                continue
-
-            if (
-                program.program_type != "gift_card"
-                or program.is_fleurop
-                or not program.active
-                or not program.pos_ok
-            ):
-                raise ValidationError(
-                    "Als Restwertprogramm muss ein aktives, "
-                    "eigenes POS-Geschenkkartenprogramm "
-                    "ausgewählt werden."
-                )
-
-            if (
-                program.pos_config_ids
-                and config not in program.pos_config_ids
-            ):
-                raise ValidationError(
-                    "Das Restwert-Geschenkkartenprogramm "
-                    "ist für diese Kasse nicht freigegeben."
-                )
-
-            if (
-                program.company_id
-                and program.company_id != config.company_id
-            ):
-                raise ValidationError(
-                    "Das Restwert-Geschenkkartenprogramm "
-                    "gehört zu einem anderen Unternehmen."
-                )
-
-            if program.currency_id != config.currency_id:
-                raise ValidationError(
-                    "Das Restwert-Geschenkkartenprogramm "
-                    "verwendet eine andere Währung."
                 )
 
     @api.model
